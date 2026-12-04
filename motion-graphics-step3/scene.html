@@ -149,7 +149,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--cream);fon
     <div class="chip"><span class="dot"></span><span id="gChipT"></span></div>
     <div class="win" id="gWin" style="left:240px;top:150px;width:1440px;height:854px">
       <div class="bar"><i style="background:#E9715F"></i><i style="background:#E8B44C"></i><i style="background:#79B866"></i><span id="gBar" style="margin-left:14px"></span></div>
-      <div class="vid"><div id="gZoom" class="abs" style="inset:0"><img id="gImg"><div class="ring" id="gRing"></div></div></div>
+      <div class="vid"><div id="gZoom" class="abs" style="inset:0;transform-origin:0 0;background:#1d4f8f"><img id="gBlur" style="filter:blur(22px) brightness(.8) saturate(.75);display:none"><img id="gImg"><svg id="gOut" class="abs" style="left:0;top:0;overflow:visible;display:none" width="1440" height="810"><polygon id="gPoly" fill="none" stroke="#D97757" stroke-linejoin="round"/></svg><div class="ring" id="gRing"></div></div></div>
     </div>
   </div>
 
@@ -328,14 +328,32 @@ async function render(t){
     const k=back(P(t,t0,t0+.45)); $('gWin').style.transform=`translateY(${(1-k)*60}px) scale(${lerp(.9,1,k)})`;
     if(g1){
       $('gChipT').innerHTML='Select the project folder you created on your <b>desktop</b>'; $('gBar').textContent='Your computer desktop';
-      await setImg($('gImg'),'c2a',Math.floor((t-t0)*FPS)+1,125);
-      $('gZoom').style.transform='none'; $('gRing').style.opacity=0;
+      const fi=Math.floor((t-t0)*FPS)+1;
+      await setImg($('gImg'),'c2a',fi,125); await setImg($('gBlur'),'c2a',fi,125);
+      $('gBlur').style.display='block'; $('gOut').style.display='block'; $('gRing').style.opacity=0;
+      // Privacy: only the right-click menu, then the new folder, stay sharp; the rest of the desktop is blurred.
+      const d=t-t0, rect=(x1,y1,x2,y2)=>[[x1,y1],[x2,y1],[x2,y2],[x1,y2]];
+      const MAIN=rect(759,333,984,628), UNION=[[759,333],[980,333],[980,272],[1292,272],[1292,566],[984,566],[984,628],[759,628]];
+      const FOLD=rect(700,305,815,425), toward=(pts,q,x)=>pts.map(([a,b])=>[lerp(a,q[0],x),lerp(b,q[1],x)]);
+      let poly;
+      if(d<0.28) poly=MAIN;
+      else if(d<0.69) poly=toward(UNION,[981,450],eio(P(d,0.60,0.67)));
+      else poly=toward(FOLD,[757,365],1-eo(P(d,0.69,0.95)));
+      const ptsStr=poly.map(q=>q.join('px ')+'px').join(',');
+      $('gImg').style.clipPath=`polygon(${ptsStr})`;
+      // zoom: menu view -> close-up on the folder
+      const e=eio(P(d,0.55,1.25)), zs=lerp(1.2,2.8,e), cx=lerp(1025,757,e), cy=lerp(450,365,e);
+      const tx=clamp(720-cx*zs,1440-1440*zs,0), ty=clamp(405-cy*zs,810-810*zs,0);
+      $('gZoom').style.transform=`translate(${tx}px,${ty}px) scale(${zs})`;
+      $('gPoly').setAttribute('points',poly.map(q=>q.join(',')).join(' ')); $('gPoly').setAttribute('stroke-width',(5/zs).toFixed(2));
+      $('gPoly').style.opacity=(d>0.62&&d<0.72)?0:1;
     } else {
       $('gChipT').innerHTML = t<46.87?'It now shows in your <b>Claude desktop</b>':'If not selected, <b>select it</b> ✓';
       $('gBar').textContent='Claude — Code';
       await setImg($('gImg'),'c2b',Math.floor((t-t0)*FPS)+1,177);
+      $('gBlur').style.display='none'; $('gOut').style.display='none'; $('gImg').style.clipPath='none';
       const fx=0.604*1440, fy=0.40*810; const z=eio(P(t,43.3,44.2));
-      $('gZoom').style.transformOrigin=`${fx}px ${fy}px`; $('gZoom').style.transform=`scale(${1+1.1*z})`;
+      const zs2=1+1.1*z; $('gZoom').style.transform=`translate(${fx*(1-zs2)}px,${fy*(1-zs2)}px) scale(${zs2})`;
       if(t>44.0) ring($('gRing'),0.49*1440,0.335*810,0.235*1440,0.055*810,44.0,t,8); else $('gRing').style.opacity=0;
       $('gRing').style.borderWidth='3px';
     }
