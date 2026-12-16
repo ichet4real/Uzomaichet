@@ -17,11 +17,11 @@ const TILE_SIZE = 2;
 const TILE_DEPTH = 0.34;
 const TILE_RADIUS = 0.3;
 const BEVEL = 0.03;
-const TILE_TURN = 25 * DEG;
+const TILE_TURN = 20 * DEG;
 
 // Hero camera route: orbits the tile centre from straight-on to three-quarter.
 const CAM_RADIUS = 6.2;
-const CAM_AZIMUTH = -35 * DEG;
+const CAM_AZIMUTH = -27 * DEG;
 const CAM_ELEVATION = 14 * DEG;
 
 // Fixed overview camera
